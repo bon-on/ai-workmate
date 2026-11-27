@@ -36,7 +36,7 @@ export function extractTrendTopics(text) {
     const url = line.match(/^🔗.*?(https?:\/\/\S+)/u)?.[1];
     if (url && topics.length && !topics.at(-1).url) topics.at(-1).url = url;
   }
-  return topics.slice(0, 5);
+  return topics.slice(0, 6);
 }
 
 export function extractBriefingRecommendations(text) {
@@ -57,7 +57,7 @@ export function validateBriefingOutput(job, recentHistory = []) {
   if (!kind || job?.status !== "completed") return { valid: true, issues: [] };
   const text = String(job.summary || "").trim();
   const issues = [];
-  const limit = kind === "weekly" ? 1800 : kind === "aiTrend" ? 2200 : 1300;
+  const limit = kind === "weekly" ? 1800 : kind === "aiTrend" ? 3500 : 1300;
   if (!text) issues.push("내용이 비어 있음");
   if (text.length > limit) issues.push(`${limit}자 초과`);
   if (/^(?:#|\*\*)/m.test(text) || /\[[^\]]+\]\(https?:\/\//.test(text)) issues.push("금지된 Markdown 형식 포함");

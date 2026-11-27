@@ -9,28 +9,42 @@ const DAILY_DISCOVERY_MARKER = "[AI_WORKMATE_DAILY_DISCOVERY_V1]";
 export async function ensurePersonalBriefingSchedules({ schedules, config, now = new Date() }) {
   const chatId = config.defaultTelegramTargetChatId || config.allowedChatIds?.[0];
   const userId = config.allowedUserIds?.[0] || "system";
+  if (!config.personalBriefingsEnabled) {
+    // Off means no personal briefing is sent: remove existing ones in every chat (the target chat
+    // may have changed since they were created) instead of leaving them scheduled.
+    const markers = [MORNING_MARKER, EVENING_MARKER, WEEKLY_MARKER, AI_TREND_MARKER, DAILY_DISCOVERY_MARKER, ENGLISH_STUDY_MARKER];
+    for (const row of schedules.list().filter((entry) => markers.some((marker) => entry.prompt.includes(marker)))) {
+      await schedules.remove({ chatId: row.chatId, id: row.id });
+    }
+    return [];
+  }
   if (!chatId) return [];
-  // English study is a personal schedule too: either switch turns it off, and off removes it.
-  if (!config.personalBriefingsEnabled || !config.englishStudyEnabled) {
+  // English study is a personal schedule too: its own switch turns it off, and off removes it.
+  if (!config.englishStudyEnabled) {
     for (const disabled of schedules.list(chatId).filter((row) => row.prompt.includes(ENGLISH_STUDY_MARKER))) {
       await schedules.remove({ chatId, id: disabled.id });
     }
   }
-  if (!config.personalBriefingsEnabled) return [];
   for (const obsolete of schedules.list(chatId).filter((row) => row.prompt.includes(DAILY_DISCOVERY_MARKER))) {
     await schedules.remove({ chatId, id: obsolete.id });
   }
   const definitions = [
-    { marker: MORNING_MARKER, hour: config.morningBriefHour, minute: config.morningBriefMinute, prompt: buildMorningBriefPrompt(config.personalLocation) },
-    { marker: EVENING_MARKER, hour: config.eveningBriefHour, minute: config.eveningBriefMinute, prompt: buildEveningBriefPrompt(config.personalLocation) },
-    { marker: WEEKLY_MARKER, hour: config.weeklyReviewHour, minute: config.weeklyReviewMinute, weekday: 0, prompt: buildWeeklyReviewPrompt(config.personalLocation) },
-    { marker: AI_TREND_MARKER, hour: config.aiTrendBriefHour, minute: config.aiTrendBriefMinute, prompt: buildAiTrendBriefPrompt() },
+    { marker: MORNING_MARKER, enabled: config.morningBriefEnabled !== false, hour: config.morningBriefHour, minute: config.morningBriefMinute, prompt: buildMorningBriefPrompt(config.personalLocation) },
+    { marker: EVENING_MARKER, enabled: config.eveningBriefEnabled !== false, hour: config.eveningBriefHour, minute: config.eveningBriefMinute, prompt: buildEveningBriefPrompt(config.personalLocation) },
+    { marker: WEEKLY_MARKER, enabled: config.weeklyReviewEnabled !== false, hour: config.weeklyReviewHour, minute: config.weeklyReviewMinute, weekday: 0, prompt: buildWeeklyReviewPrompt(config.personalLocation) },
+    { marker: AI_TREND_MARKER, enabled: config.aiTrendBriefEnabled !== false, hour: config.aiTrendBriefHour, minute: config.aiTrendBriefMinute, prompt: buildAiTrendBriefPrompt() },
   ];
   if (config.englishStudyEnabled) {
-    definitions.push({ marker: ENGLISH_STUDY_MARKER, hour: config.englishStudyHour, minute: config.englishStudyMinute, prompt: ENGLISH_STUDY_PROMPT });
+    definitions.push({ marker: ENGLISH_STUDY_MARKER, enabled: true, hour: config.englishStudyHour, minute: config.englishStudyMinute, prompt: ENGLISH_STUDY_PROMPT });
+  }
+  // A briefing switched off on its own is removed from every chat, like the global switch.
+  for (const definition of definitions.filter((row) => !row.enabled)) {
+    for (const row of schedules.list().filter((entry) => entry.prompt.includes(definition.marker))) {
+      await schedules.remove({ chatId: row.chatId, id: row.id });
+    }
   }
   const created = [];
-  for (const definition of definitions) {
+  for (const definition of definitions.filter((row) => row.enabled)) {
     const existing = schedules.list(chatId).find((row) => row.prompt.includes(definition.marker));
     if (existing) {
       if (existing.prompt !== definition.prompt && schedules.updatePrompt) {
@@ -158,27 +172,44 @@ export function buildWeeklyReviewPrompt(location = "서울") {
 
 export function buildAiTrendBriefPrompt() {
   return `${AI_TREND_MARKER}
-개발자가 3분 안에 읽고 판단할 수 있는 개인 개발 레이더를 한국어로 작성하세요. 최근 24시간을 우선하되 중요한 소식이 부족하면 최근 7일까지 확장하세요. 사용자는 Claude Code, Codex, Ollama, Node.js, Telegram 자동화와 항상 켜진 Mac mini를 활용하므로 실제 환경에 영향을 주는 변화에 우선순위를 두세요. 특정 회사나 제품에 치우치지 말고, 같은 회사·제품의 소식은 하루에 하나만 고르세요. 이미 보낸 항목 목록이 주어지면 그 사건과 후속 요약은 제외하세요.
+개발자가 5분 안에 읽고 바로 써먹을 수 있는 AI 개발 레이더를 한국어로 작성하세요. 신규 모델·버전 출시 소식만 나열하지 말고, 지금 개발자들 사이에서 주목받는 AI 기술, 워크플로, 개발 방법을 중심에 두세요. 사용자는 Claude Code, Codex, Ollama, Node.js, Telegram 자동화와 항상 켜진 Mac mini로 개인 프로젝트를 만드는 개발자입니다. 이 환경에 적용할 수 있는 내용을 우선하되, 특정 회사나 제품에 치우치지 말고 같은 회사·제품 소식은 하루에 하나만 고르세요. 이미 보낸 항목 목록이 주어지면 그 사건, 같은 기법의 반복 소개, 같은 URL은 제외하세요.
 
-공식 발표, 원문 논문, 공식 저장소 등 1차 출처를 웹에서 확인하세요. 검색은 서로 다른 주제로 최대 2회, 상세 페이지 열람은 최대 3개로 제한하세요. 모델/API, AI 개발 도구, 오픈소스, 연구, 보안·정책 중 현재 개발 환경이나 개인 프로젝트 방식에 영향을 줄 내용만 최대 2개 고르세요. 중요한 소식이 없으면 과거 소식을 반복하지 말고 '오늘은 확인할 만한 중요 변화 없음'이라고 짧게 작성하세요.
+웹에서 조사하세요. 검색은 서로 다른 주제로 최대 5회, 상세 페이지 열람은 최대 6개로 제한하세요.
+• 릴리스는 최근 24시간을 우선하고 부족하면 최근 7일까지 봅니다. 공식 발표, 릴리스 노트, 공식 저장소로 확인하세요.
+• 기술·워크플로는 최근 4주 안에 화제가 된 것을 고르세요. 예: 코딩 에이전트 운용법, 서브에이전트·멀티 에이전트 구성, MCP 서버와 도구 연결, 컨텍스트·프롬프트 설계, 평가(eval)와 관측, 로컬 LLM 활용, AI 코드 리뷰·테스트 자동화, RAG·메모리 설계, 비용 절감 기법. 엔지니어링 블로그, 공식 문서, GitHub 저장소, 발표 자료, 논문을 근거로 삼고, Hacker News 같은 커뮤니티 토론은 화제성 근거로만 쓰세요.
+• 광고성 발표, 확인되지 않은 소문, 근거 없는 벤치마크 주장은 제외하세요.
 
-아래 출력 형식을 그대로 따르세요. Markdown 제목 기호(#), 별표 강조, 표, 인라인 코드, [제목](주소) 형태의 Markdown 링크, 서론과 맺음말은 사용하지 마세요. 전체는 2,200자 이내로 제한하세요.
+아래 출력 형식을 그대로 따르세요. Markdown 제목 기호(#), 별표 강조, 표, 인라인 코드, [제목](주소) 형태의 Markdown 링크, 서론과 맺음말은 사용하지 마세요. 명령어나 설정은 평문으로 적으세요. 전체는 3,500자 이내로 제한하세요. 항목 제목에만 숫자 이모지(1️⃣, 2️⃣, 3️⃣ …)를 붙이고, 첫 항목부터 섹션을 넘어 1씩 이어서 매기세요. 아래 형식의 N️⃣은 그 자리 표시입니다. 항목 제목이 아닌 줄에는 숫자 이모지를 쓰지 마세요.
 
 🤖 AI 트렌드
-🧭 개인 개발 레이더 · M월 D일
+🧭 AI 개발 레이더 · M월 D일
 
-1️⃣ 짧은 제목 · 발표일
-• 변화: 무엇이 발표되거나 바뀌었는지 한 문장
-• 의미: 개발자에게 왜 중요한지 한 문장
-• 해볼 것: 실제로 시험하거나 확인할 행동 한 문장
+🚀 릴리스·변경
+N️⃣ 짧은 제목 · 발표일
+• 변화: 무엇이 바뀌었는지 한 문장
+• 영향: 내 개발 환경에 미치는 영향과 확인할 행동 한 문장
 🔗 출처명: 원문 URL
+(0~2개. 중요한 릴리스가 없으면 번호 없이 '• 오늘은 확인할 만한 릴리스 없음' 한 줄만 쓰세요.)
 
-같은 형식으로 1~2개를 작성하세요.
+🔥 지금 뜨는 기술·워크플로
+N️⃣ 기술·방법 이름 · 화제가 된 시기
+• 핵심: 무엇이고 어떻게 동작하는지 1~2문장
+• 왜 지금: 왜 주목받는지, 무엇을 해결하는지 한 문장
+• 적용: 사용자의 환경에서 써먹는 구체적인 방법 한 문장
+🔗 출처명: 원문 URL
+(2개를 작성하세요.)
+
+🛠 실전 개발 팁
+N️⃣ 팁 제목
+• 상황: 언제 쓰는지 한 문장
+• 방법: 바로 따라 할 수 있는 단계 2~3개를 각각 '- '로 시작하는 줄로
+🔗 출처명: 원문 URL
+(1개. 위 기술·워크플로와 다른 주제로 고르세요.)
 
 🧪 오늘의 15분 실험
-• 가장 가치 있는 작은 실험 하나와 완료 기준을 한 문장으로 제안
+• 위 내용 중 하나를 사용자 환경에서 시험하는 작은 실험과 완료 기준을 한 문장으로 제안
 
-기사 게시일과 실제 사건 날짜가 다르면 실제 사건 날짜를 우선 표시하세요. 광고성 발표와 확인되지 않은 소문은 제외하세요. URL은 원문 주소를 그대로 적고 링크 미리보기를 위한 긴 설명을 붙이지 마세요. 외부 상태를 변경하거나 가입·구매하지 마세요.`;
+기사 게시일과 실제 사건 날짜가 다르면 실제 사건 날짜를 우선 표시하세요. URL은 원문 주소를 그대로 적고 링크 미리보기를 위한 긴 설명을 붙이지 마세요. 외부 상태를 변경하거나 가입·구매·설치하지 마세요.`;
 }
 
 export function buildDailyDiscoveryPrompt(location = "서울") {

@@ -539,3 +539,18 @@ test("run issues keep last week's failures after the streak resets", async (t) =
   assert.deepEqual(issues.map((row) => [row.status, row.late, row.error]), [["completed", true, null], ["failed", false, "You've hit your usage limit."]]);
   assert.equal(ops.runMetrics.get("f1").scheduleId, "6e958e07");
 });
+
+// O14
+test("missing-briefing alerts skip morning and evening briefings that are switched off", async () => {
+  const run = (config) => runOperationalMonitor({
+    config: { operationalMonitoringEnabled: true, defaultTelegramTargetChatId: "1", personalBriefingsEnabled: true, ...config },
+    buildHealth: async () => NO_HEALTH_ISSUES,
+    schedules: { list: () => [] },
+    personalOps: { listBriefingHistory: () => [], async reserveAlert() { return true; } },
+    telegram: { async sendMessage() {} },
+    now: new Date("2026-10-25T23:30:00+09:00"),
+  });
+  assert.deepEqual(await run({}), ["missing-morning", "missing-evening"]);
+  assert.deepEqual(await run({ morningBriefEnabled: false, eveningBriefEnabled: false }), []);
+  assert.deepEqual(await run({ eveningBriefEnabled: false }), ["missing-morning"]);
+});

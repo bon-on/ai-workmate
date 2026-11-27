@@ -39,3 +39,11 @@ test("extractTrendTopics pairs radar items with their source URL", () => {
     { title: "GPT 발표 · 10월 14일", url: null },
   ]);
 });
+
+test("AI trend briefings may use up to 3,500 characters", () => {
+  const body = "🤖 AI 트렌드\n" + "가".repeat(3000);
+  assert.equal(validateBriefingOutput({ status: "completed", prompt: "[AI_WORKMATE_AI_TREND_BRIEF_V1]", summary: body }).valid, true);
+  const tooLong = "🤖 AI 트렌드\n" + "가".repeat(3600);
+  assert.deepEqual(validateBriefingOutput({ status: "completed", prompt: "[AI_WORKMATE_AI_TREND_BRIEF_V1]", summary: tooLong }).issues, ["3500자 초과"]);
+});
+

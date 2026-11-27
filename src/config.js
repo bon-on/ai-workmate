@@ -196,6 +196,11 @@ export function loadConfig(env = process.env) {
     defaultTelegramTargetChatId: env.DEFAULT_TELEGRAM_TARGET_CHAT_ID || allowedChatIds[0] || null,
     personalBriefingsEnabled: env.PERSONAL_BRIEFINGS_ENABLED !== "false",
     englishStudyEnabled: env.ENGLISH_STUDY_ENABLED !== "false",
+    // Per-briefing switches; PERSONAL_BRIEFINGS_ENABLED=false still turns all of them off.
+    morningBriefEnabled: env.MORNING_BRIEF_ENABLED !== "false",
+    eveningBriefEnabled: env.EVENING_BRIEF_ENABLED !== "false",
+    weeklyReviewEnabled: env.WEEKLY_REVIEW_ENABLED !== "false",
+    aiTrendBriefEnabled: env.AI_TREND_BRIEF_ENABLED !== "false",
     englishStudyHour: englishStudy.hour,
     englishStudyMinute: englishStudy.minute,
     morningBriefHour: morningBrief.hour,

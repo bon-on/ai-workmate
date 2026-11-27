@@ -34,6 +34,7 @@ test("loadConfig parses id lists and defaults", () => {
   assert.equal(config.n8nPort, 5678);
   assert.equal(config.ollamaPort, 11434);
   assert.equal(config.personalBriefingsEnabled, true);
+  assert.deepEqual([config.morningBriefEnabled, config.eveningBriefEnabled, config.weeklyReviewEnabled, config.aiTrendBriefEnabled], [true, true, true, true]);
   assert.equal(config.morningBriefHour, 8);
   assert.equal(config.eveningBriefHour, 20);
   assert.equal(config.eveningBriefMinute, 0);
@@ -77,4 +78,11 @@ test("launchd label defaults to a neutral name and an empty value falls back to 
   assert.equal(loadConfig(base).launchdLabel, "com.ai-workmate.bridge");
   assert.equal(loadConfig({ ...base, AI_WORKMATE_LAUNCHD_LABEL: "" }).launchdLabel, "com.ai-workmate.bridge");
   assert.equal(loadConfig({ ...base, AI_WORKMATE_LAUNCHD_LABEL: "com.example.bridge" }).launchdLabel, "com.example.bridge");
+});
+
+test("per-briefing switches turn off only the named briefing", () => {
+  const base = { TELEGRAM_BOT_TOKEN: "token", CODEX_WORKSPACE: "/tmp/workspace", ALLOWED_CHAT_IDS: "1" };
+  const config = loadConfig({ ...base, MORNING_BRIEF_ENABLED: "false", EVENING_BRIEF_ENABLED: "false", WEEKLY_REVIEW_ENABLED: "false" });
+  assert.deepEqual([config.morningBriefEnabled, config.eveningBriefEnabled, config.weeklyReviewEnabled, config.aiTrendBriefEnabled], [false, false, false, true]);
+  assert.equal(config.personalBriefingsEnabled, true);
 });

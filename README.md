@@ -96,14 +96,14 @@ flowchart LR
 
 ## ☀️ 개인 브리핑
 
-시작할 때 아래 예약을 한 번씩 만듭니다. 이미 있으면 다시 만들지 않습니다. `PERSONAL_BRIEFINGS_ENABLED=false`로 모두 끌 수 있습니다.
+시작할 때 아래 예약을 한 번씩 만듭니다. 이미 있으면 다시 만들지 않습니다. `PERSONAL_BRIEFINGS_ENABLED=false`로 모두 끌 수 있습니다. 끄고 재시작하면 이미 있는 개인 예약(영어 학습 포함)도 지웁니다. 직접 만든 예약은 남습니다.
 
 | 브리핑 | 기본 시각 | 만드는 방식 |
 |---|---|---|
 | 🌅 모닝 브리핑 | `MORNING_BRIEF_TIME` 08:00 | 날씨·Apple Calendar·Inbox를 코드로 정리하고, 추천은 로컬 Ollama가 만듭니다 |
 | 🌙 이브닝 브리핑 | `EVENING_BRIEF_TIME` 20:00 | 내일 일정, trading dry-run 결과, 추천 |
 | 🗂️ 주간 리뷰 (일요일) | `WEEKLY_REVIEW_TIME` 20:30 | 로컬 데이터만 사용하고, 끝에 AI 사용량과 저장소 점검 결과를 코드로 덧붙입니다 |
-| 🧠 AI 트렌드 | `AI_TREND_BRIEF_TIME` 12:00 | 검색 횟수를 제한한 리서치 (저비용 예약 모델) |
+| 🧠 AI 트렌드 | `AI_TREND_BRIEF_TIME` 12:00 | 릴리스·지금 뜨는 기술과 워크플로·실전 개발 팁을 정리하는 리서치 (검색 최대 5회, 저비용 예약 모델) |
 | 📘 영어 학습 | `ENGLISH_STUDY_TIME` 12:10 | 아래 [매일 영어 학습](#-매일-영어-학습) 참고 |
 
 - 공휴일, 주말, 캘린더의 휴가·연차·반차·휴무 일정을 보고 평일 모드와 쉬는 날 모드를 자동으로 바꿉니다.
@@ -348,6 +348,7 @@ npm run install:watchdog      # 브리지 밖에서 5분마다 상태 확인
 | 변수 | 설명 |
 |---|---|
 | `PERSONAL_BRIEFINGS_ENABLED` | 개인 예약 전체 켜기·끄기 |
+| `MORNING_BRIEF_ENABLED`, `EVENING_BRIEF_ENABLED`, `WEEKLY_REVIEW_ENABLED`, `AI_TREND_BRIEF_ENABLED` | 브리핑별 켜기·끄기 (기본 켜짐, 끄면 재시작 때 해당 예약을 지움) |
 | `MORNING_BRIEF_TIME`, `EVENING_BRIEF_TIME`, `WEEKLY_REVIEW_TIME`, `AI_TREND_BRIEF_TIME` | `HH:MM` |
 | `ENGLISH_STUDY_TIME`, `ENGLISH_STUDY_ENABLED` | 영어 학습 시각(기본 `12:10`)과 켜기·끄기 |
 | `PERSONAL_LOCATION`, `WEATHER_LATITUDE`, `WEATHER_LONGITUDE` | 추천 기준 위치와 날씨 좌표 |

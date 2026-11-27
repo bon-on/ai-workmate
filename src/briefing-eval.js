@@ -2,7 +2,7 @@ const MARKERS = {
   morning: ["🌦 날씨", "📅 일정"],
   evening: ["📈 Trading dry-run", "📅 내일 일정"],
   weekly: ["🏁 이번 주", "🎯 다음 주 핵심"],
-  aiTrend: ["🤖 AI 트렌드", "🧪 오늘의 15분 실험"],
+  aiTrend: ["🤖 AI 트렌드", "🔥 지금 뜨는 기술·워크플로", "🧪 오늘의 15분 실험"],
 };
 
 // Code-generated status sections repeat daily by design; they are not AI recommendations.
@@ -12,7 +12,7 @@ export function evaluateBriefing({ kind, text, recentRecommendations = [] }) {
   const output = stripStatusSections(String(text || "")).trim();
   const issues = [];
   if (!output) issues.push("empty");
-  if (output.length > (kind === "weekly" ? 1800 : kind === "aiTrend" ? 2200 : 1300)) issues.push("too-long");
+  if (output.length > (kind === "weekly" ? 1800 : kind === "aiTrend" ? 3500 : 1300)) issues.push("too-long");
   if (/^#{1,6}\s/m.test(output) || /\*\*|```/.test(output)) issues.push("markdown-noise");
   for (const marker of MARKERS[kind] || []) if (!output.includes(marker)) issues.push(`missing:${marker}`);
   if (/통화 단위 미제공/.test(output)) issues.push("unknown-currency");

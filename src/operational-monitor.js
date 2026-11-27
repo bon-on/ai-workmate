@@ -83,8 +83,8 @@ function missingBriefingAlerts({ config, personalOps, chatId, now }) {
   const history = personalOps.listBriefingHistory(chatId, { days: 2, limit: 20, now });
   const has = (kind) => history.some((row) => row.kind === kind && seoulDate(new Date(row.sentAt)) === today);
   const alerts = [];
-  if (localHour >= 12 && !has("morning")) alerts.push(["missing-morning", "오늘 모닝 브리핑 발송 기록이 없습니다."]);
-  if (localHour >= 23 && !has("evening")) alerts.push(["missing-evening", "오늘 이브닝 브리핑 발송 기록이 없습니다."]);
+  if (localHour >= 12 && config.morningBriefEnabled !== false && !has("morning")) alerts.push(["missing-morning", "오늘 모닝 브리핑 발송 기록이 없습니다."]);
+  if (localHour >= 23 && config.eveningBriefEnabled !== false && !has("evening")) alerts.push(["missing-evening", "오늘 이브닝 브리핑 발송 기록이 없습니다."]);
   return alerts;
 }
 
